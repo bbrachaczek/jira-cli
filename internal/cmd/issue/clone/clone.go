@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/viper"
 
 	"github.com/ankitpokhrel/jira-cli/api"
+	"github.com/ankitpokhrel/jira-cli/internal/cmdcommon"
 	"github.com/ankitpokhrel/jira-cli/internal/cmdutil"
 	"github.com/ankitpokhrel/jira-cli/internal/query"
 	"github.com/ankitpokhrel/jira-cli/pkg/adf"
@@ -21,6 +22,9 @@ const (
 
 # Clone issue and modify the summary, priority and assignee
 $ jira issue clone ISSUE-1 -s"Modified summary" -yHigh -a$(jira me)
+
+# Clone issue and leave it unassigned
+$ jira issue clone ISSUE-1 -ax
 
 # Clone issue and replace text from summary and description
 $ jira issue clone ISSUE-1 -H"find me:replace with me"`
@@ -71,6 +75,7 @@ func clone(cmd *cobra.Command, args []string) {
 	cmdutil.ExitIfError(err)
 
 	cp := cc.getActualCreateParams(project, issue)
+	unassign := cmdcommon.IsUnassigned(cc.params.assignee)
 
 	clonedIssueKey, err := func() (string, error) {
 		s := cmdutil.Info(fmt.Sprintf("Cloning %s...", key))
@@ -115,6 +120,13 @@ func clone(cmd *cobra.Command, args []string) {
 
 		go func() {
 			defer wg.Done()
+			if unassign {
+				if err := api.ProxyAssignIssue(client, clonedIssueKey, nil, jira.AssigneeNone); err != nil {
+					fmt.Println()
+					cmdutil.Failed("Unable to unassign issue: %s", err.Error())
+				}
+				return
+			}
 
 			user, err := api.ProxyUserSearch(client, &jira.UserSearchOptions{
 				Query:   cp.assignee,
@@ -287,7 +299,7 @@ func setFlags(cmd *cobra.Command) {
 	cmd.Flags().StringP("parent", "P", "", "Parent issue key")
 	cmd.Flags().StringP("summary", "s", "", "Issue summary or title")
 	cmd.Flags().StringP("priority", "y", "", "Issue priority")
-	cmd.Flags().StringP("assignee", "a", "", "Issue assignee (email or display name)")
+	cmd.Flags().StringP("assignee", "a", "", "Issue assignee (email or display name; 'x' to leave unassigned)")
 	cmd.Flags().StringArrayP("label", "l", []string{}, "Issue labels")
 	cmd.Flags().StringArrayP("component", "C", []string{}, "Issue components")
 	cmd.Flags().StringArrayP("replace", "H", []string{}, "Replace strings in summary and body. Format <search>:<replace>, eg: \"find me:replace with me\"")

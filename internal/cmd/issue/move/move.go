@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/viper"
 
 	"github.com/ankitpokhrel/jira-cli/api"
+	"github.com/ankitpokhrel/jira-cli/internal/cmdcommon"
 	"github.com/ankitpokhrel/jira-cli/internal/cmdutil"
 	"github.com/ankitpokhrel/jira-cli/internal/query"
 	"github.com/ankitpokhrel/jira-cli/pkg/jira"
@@ -18,7 +19,10 @@ import (
 const (
 	helpText = `Move transitions an issue from one state to another.`
 	examples = `$ jira issue move ISSUE-1 "In Progress"
-$ jira issue move ISSUE-1 Done`
+$ jira issue move ISSUE-1 Done
+
+# Unassign while moving the issue
+$ jira issue move ISSUE-1 Done -ax`
 
 	optionCancel = "Cancel"
 )
@@ -41,7 +45,7 @@ STATE		State you want to transition the issue to`,
 	cmd.Flags().SortFlags = false
 
 	cmd.Flags().String("comment", "", "Add comment to the issue")
-	cmd.Flags().StringP("assignee", "a", "", "Assign issue to a user")
+	cmd.Flags().StringP("assignee", "a", "", "Assign issue to a user ('x' to leave unassigned)")
 	cmd.Flags().StringP("resolution", "R", "", "Set resolution")
 	cmd.Flags().Bool("web", false, "Open issue in web browser after successful transition")
 
@@ -83,9 +87,13 @@ func move(cmd *cobra.Command, args []string) {
 		trUpdateReq := jira.TransitionRequestUpdate{}
 
 		if mc.params.assignee != "" {
-			trFieldsReq.Assignee = &struct {
-				Name string `json:"name"`
-			}{Name: mc.params.assignee}
+			if cmdcommon.IsUnassigned(mc.params.assignee) {
+				trFieldsReq.ClearAssignee = true
+			} else {
+				trFieldsReq.Assignee = &struct {
+					Name string `json:"name"`
+				}{Name: mc.params.assignee}
+			}
 		}
 		if mc.params.resolution != "" {
 			trFieldsReq.Resolution = &struct {

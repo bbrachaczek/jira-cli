@@ -21,6 +21,9 @@ const (
 # Create epic in the configured project
 $ jira epic create -n"Epic epic" -s"Everything" -yHigh -lbug -lurgent -b"Bug description"
 
+# Create an explicitly unassigned epic
+$ jira epic create -n"Unassigned epic" -s"Everything" -ax --no-input
+
 # Create epic in another project
 $ jira epic create -pPRJ -n"Amazing epic" -yHigh -s"New Bug" -b$'Bug description\n\nSome more text'
 
@@ -91,7 +94,12 @@ func create(cmd *cobra.Command, _ []string) {
 	}
 
 	params.Reporter = cmdcommon.GetRelevantUser(client, project, params.Reporter)
-	params.Assignee = cmdcommon.GetRelevantUser(client, project, params.Assignee)
+	unassign := cmdcommon.IsUnassigned(params.Assignee)
+	if unassign {
+		params.Assignee = ""
+	} else {
+		params.Assignee = cmdcommon.GetRelevantUser(client, project, params.Assignee)
+	}
 
 	key, err := func() (string, error) {
 		s := cmdutil.Info("Creating an epic...")
@@ -130,6 +138,15 @@ func create(cmd *cobra.Command, _ []string) {
 	}()
 
 	cmdutil.ExitIfError(err)
+	if unassign {
+		if err := api.ProxyAssignIssue(client, key, nil, jira.AssigneeNone); err != nil {
+			cmdutil.Failed(
+				"Epic was created at %s but could not be left unassigned: %s",
+				cmdutil.GenerateServerBrowseURL(server, key),
+				err.Error(),
+			)
+		}
+	}
 	cmdutil.Success("Epic created\n%s", cmdutil.GenerateServerBrowseURL(server, key))
 
 	if web, _ := cmd.Flags().GetBool("web"); web {

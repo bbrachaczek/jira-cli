@@ -24,6 +24,9 @@ const (
 # Create issue in the configured project
 $ jira issue create -tBug -s"New Bug" -yHigh -lbug -lurgent -b"Bug description"
 
+# Create an explicitly unassigned issue
+$ jira issue create -tBug -s"Unassigned Bug" -ax --no-input
+
 # Create issue in another project
 $ jira issue create -pPRJ -tBug -yHigh -s"New Bug" -b$'Bug description\n\nSome more text'
 
@@ -102,7 +105,12 @@ func create(cmd *cobra.Command, _ []string) {
 	}
 
 	params.Reporter = cmdcommon.GetRelevantUser(client, project, params.Reporter)
-	params.Assignee = cmdcommon.GetRelevantUser(client, project, params.Assignee)
+	unassign := cmdcommon.IsUnassigned(params.Assignee)
+	if unassign {
+		params.Assignee = ""
+	} else {
+		params.Assignee = cmdcommon.GetRelevantUser(client, project, params.Assignee)
+	}
 
 	issue, err := func() (*jira.CreateResponse, error) {
 		s := cmdutil.Info("Creating an issue...")
@@ -140,6 +148,15 @@ func create(cmd *cobra.Command, _ []string) {
 	}()
 
 	cmdutil.ExitIfError(err)
+	if unassign {
+		if err := api.ProxyAssignIssue(client, issue.Key, nil, jira.AssigneeNone); err != nil {
+			cmdutil.Failed(
+				"Issue was created at %s but could not be left unassigned: %s",
+				cmdutil.GenerateServerBrowseURL(server, issue.Key),
+				err.Error(),
+			)
+		}
+	}
 
 	jsonFlag, err := cmd.Flags().GetBool(flagRaw)
 	cmdutil.ExitIfError(err)

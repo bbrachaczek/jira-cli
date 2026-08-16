@@ -59,7 +59,7 @@ And, this field is mandatory when creating a sub-task.`)
 	cmd.Flags().StringP("body", "b", "", prefix+" description")
 	cmd.Flags().StringP("priority", "y", "", prefix+" priority")
 	cmd.Flags().StringP("reporter", "r", "", prefix+" reporter (username, email or display name)")
-	cmd.Flags().StringP("assignee", "a", "", prefix+" assignee (username, email or display name)")
+	cmd.Flags().StringP("assignee", "a", "", prefix+" assignee (username, email or display name; 'x' to leave unassigned)")
 	cmd.Flags().StringArrayP("label", "l", []string{}, prefix+" labels")
 	cmd.Flags().StringArrayP("component", "C", []string{}, prefix+" components")
 	cmd.Flags().StringArray("fix-version", []string{}, "Release info (fixVersions)")
@@ -216,6 +216,11 @@ func GetRelevantUser(client *jira.Client, project string, user string) string {
 		cmdutil.Failed("Unable to find associated user for %s", user)
 	}
 	return GetUserKeyForConfiguredInstallation(u[0])
+}
+
+// IsUnassigned reports whether an assignee value requests an unassigned issue.
+func IsUnassigned(assignee string) bool {
+	return strings.EqualFold(assignee, "x")
 }
 
 // GetUserKeyForConfiguredInstallation returns either the user name or account ID based on jira installation type.

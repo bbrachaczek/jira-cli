@@ -1,6 +1,7 @@
 package jira
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 )
+
+func TestTransitionRequestFieldsClearAssignee(t *testing.T) {
+	t.Parallel()
+
+	body, err := json.Marshal(&TransitionRequestFields{ClearAssignee: true})
+	assert.NoError(t, err)
+	assert.JSONEq(t, `{"assignee":null}`, string(body))
+}
 
 func TestTransitions(t *testing.T) {
 	var (

@@ -25,12 +25,31 @@ type TransitionRequestUpdate struct {
 
 // TransitionRequestFields struct holds a list of issue screen fields to update along with sub-fields.
 type TransitionRequestFields struct {
-	Assignee *struct {
+	Assignee      *struct {
 		Name string `json:"name"`
 	} `json:"assignee,omitempty"`
-	Resolution *struct {
+	Resolution    *struct {
 		Name string `json:"name"`
 	} `json:"resolution,omitempty"`
+	ClearAssignee bool `json:"-"`
+}
+
+// MarshalJSON preserves the difference between an omitted assignee and an explicit null assignee.
+func (f *TransitionRequestFields) MarshalJSON() ([]byte, error) {
+	type fields TransitionRequestFields
+
+	body, err := json.Marshal((*fields)(f))
+	if err != nil || !f.ClearAssignee {
+		return body, err
+	}
+
+	var data map[string]interface{}
+	if err := json.Unmarshal(body, &data); err != nil {
+		return nil, err
+	}
+	data["assignee"] = nil
+
+	return json.Marshal(data)
 }
 
 // TransitionRequestData is a transition request data.

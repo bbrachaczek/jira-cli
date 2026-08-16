@@ -28,6 +28,9 @@ $ jira issue edit ISSUE-1 -s"New Bug" -yHigh -lbug -lurgent -CBackend -b"Bug des
 # Use --no-input option to disable interactive prompt
 $ jira issue edit ISSUE-1 -s"New updated summary" --no-input
 
+# Unassign the issue
+$ jira issue edit ISSUE-1 -ax --no-input
+
 # Use pipe to read the description body directly from standard input
 $ echo "Description from stdin" | jira issue edit ISSUE-1 -s"New updated summary"  --no-input
 
@@ -228,7 +231,7 @@ func handleUserAssign(project, key, assignee string, client *jira.Client) {
 	if assignee == "" {
 		return
 	}
-	if assignee == "x" {
+	if cmdcommon.IsUnassigned(assignee) {
 		if err := api.ProxyAssignIssue(client, key, nil, jira.AssigneeNone); err != nil {
 			cmdutil.Failed("Unable to unassign user: %s", err.Error())
 		}
@@ -445,7 +448,7 @@ func setFlags(cmd *cobra.Command) {
 	cmd.Flags().StringP("summary", "s", "", "Edit summary or title")
 	cmd.Flags().StringP("body", "b", "", "Edit description")
 	cmd.Flags().StringP("priority", "y", "", "Edit priority")
-	cmd.Flags().StringP("assignee", "a", "", "Edit assignee (email or display name)")
+	cmd.Flags().StringP("assignee", "a", "", "Edit assignee (email or display name; 'x' to leave unassigned)")
 	cmd.Flags().StringArrayP("label", "l", []string{}, "Append labels")
 	cmd.Flags().StringArrayP("component", "C", []string{}, "Replace components")
 	cmd.Flags().StringArray("fix-version", []string{}, "Add/Append release info (fixVersions)")

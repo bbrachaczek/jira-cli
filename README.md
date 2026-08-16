@@ -308,6 +308,9 @@ $ jira issue create
 
 # Pass required parameters and use --no-input option to skip prompt
 $ jira issue create -tBug -s"New Bug" -yHigh -lbug -lurgent -b"Bug description" --fix-version v2.0 --no-input
+
+# Create an explicitly unassigned issue
+$ jira issue create -tBug -s"Unassigned Bug" -ax --no-input
 ```
 
 To attach epic to an issue on creation, you can use `-P/--parent` field. We call it parent because the semantics of epic
@@ -351,6 +354,9 @@ $ jira issue edit ISSUE-1 -s"New Bug" -yHigh -lbug -lurgent -CBackend -b"Bug des
 
 # Use --no-input option to disable interactive prompt
 $ jira issue edit ISSUE-1 -s"New updated summary" --no-input
+
+# Unassign the issue
+$ jira issue edit ISSUE-1 -ax --no-input
 
 # Use minus (-) to remove label, component or fixVersion
 # For instance, to edit issue to
@@ -406,6 +412,9 @@ $ jira issue move ISSUE-1 "In Progress" --comment "Started working on it"
 
 # Set resolution to fixed and assign to self while moving the issue
 $ jira issue move ISSUE-1 Done -RFixed -a$(jira me)
+
+# Unassign while moving the issue
+$ jira issue move ISSUE-1 Done -ax
 ```
 
 To transition the selected issue from the TUI, press `m`.
@@ -474,6 +483,9 @@ $ jira issue clone ISSUE-1
 
 # Clone issue and modify the summary, priority and assignee
 $ jira issue clone ISSUE-1 -s"Modified summary" -yHigh -a$(jira me)
+
+# Clone issue and leave it unassigned
+$ jira issue clone ISSUE-1 -ax
 
 # Clone issue and replace text from summary and description
 $ jira issue clone ISSUE-1 -H"find me:replace with me"
@@ -588,6 +600,9 @@ $ jira epic create
 
 # Pass required parameters to skip prompt or use --no-input flag to skip prompt for non-mandatory params
 $ jira epic create -n"Epic epic" -s"Everything" -yHigh -lbug -lurgent -b"Epic description"
+
+# Create an explicitly unassigned epic
+$ jira epic create -n"Unassigned epic" -s"Everything" -ax --no-input
 ```
 
 #### Add
