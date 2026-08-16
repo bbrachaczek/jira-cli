@@ -130,7 +130,20 @@ func GetConfigHome() (string, error) {
 
 // StdinHasData checks if standard input has any data to be processed.
 func StdinHasData() bool {
-	return !term.IsTerminal(int(os.Stdin.Fd()))
+	if term.IsTerminal(int(os.Stdin.Fd())) {
+		return false
+	}
+
+	info, err := os.Stdin.Stat()
+	if err != nil {
+		return false
+	}
+
+	return stdinFileModeHasData(info.Mode())
+}
+
+func stdinFileModeHasData(mode os.FileMode) bool {
+	return mode.IsRegular() || mode&os.ModeNamedPipe != 0
 }
 
 // ReadFile reads contents of the given file.

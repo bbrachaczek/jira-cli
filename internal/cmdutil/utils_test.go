@@ -79,6 +79,32 @@ func TestGetConfigHome(t *testing.T) {
 	assert.Equal(t, "./test", configHome)
 }
 
+func TestStdinFileModeHasData(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name     string
+		mode     os.FileMode
+		expected bool
+	}{
+		{name: "regular file", mode: 0, expected: true},
+		{name: "named pipe", mode: os.ModeNamedPipe, expected: true},
+		{name: "unix socket", mode: os.ModeSocket, expected: false},
+		{name: "character device", mode: os.ModeCharDevice, expected: false},
+		{name: "directory", mode: os.ModeDir, expected: false},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.expected, stdinFileModeHasData(tc.mode))
+		})
+	}
+}
+
 func TestGetJiraIssueKey(t *testing.T) {
 	t.Parallel()
 
